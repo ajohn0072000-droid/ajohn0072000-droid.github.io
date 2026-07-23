@@ -1,344 +1,432 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1220" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="台股選股台" />
-  <title>台股即時互動選股台</title>
-  <style>
-    :root{
-      --bg:#070b13;--panel:#0d1422;--panel2:#121c2e;--line:#26344d;
-      --text:#f6f8fb;--muted:#9fb0c9;--blue:#4d9cff;--green:#38d996;
-      --red:#ff6474;--yellow:#ffd166;--radius:18px;
-    }
-    *{box-sizing:border-box}
-    html{background:var(--bg)}
-    body{
-      margin:0;color:var(--text);background:
-      radial-gradient(circle at top right,#142544 0,transparent 32%),
-      linear-gradient(180deg,#080d17,#050810);
-      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;
-      min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
-    }
-    button,input,select{font:inherit}
-    button{touch-action:manipulation}
-    .app{max-width:1220px;margin:auto;padding:16px}
-    .header{
-      display:flex;align-items:center;justify-content:space-between;gap:12px;
-      position:sticky;top:0;z-index:20;padding:10px 0 14px;
-      background:linear-gradient(180deg,rgba(7,11,19,.97),rgba(7,11,19,.82),transparent);
-      backdrop-filter:blur(14px)
-    }
-    .brand h1{font-size:22px;margin:0}.brand p{margin:5px 0 0;color:var(--muted);font-size:12px}
-    .status{font-size:12px;color:var(--green);border:1px solid #245b48;background:#0c2b21;padding:8px 10px;border-radius:999px}
-    .grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(310px,.8fr);gap:16px}
-    .panel{background:rgba(13,20,34,.92);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 18px 50px rgba(0,0,0,.3);overflow:hidden}
-    .panel-head{padding:15px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
-    .panel-head h2{font-size:16px;margin:0}.sub{font-size:12px;color:var(--muted)}
-    .chart{height:600px;background:#0b1220}
-    .pad{padding:16px}
-    .toolbar{display:grid;grid-template-columns:1fr 110px auto;gap:8px}
-    input,select{
-      width:100%;background:#09101d;color:var(--text);border:1px solid var(--line);
-      border-radius:12px;padding:12px 13px;outline:none
-    }
-    input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(77,156,255,.15)}
-    .btn{border:0;border-radius:12px;padding:12px 14px;background:var(--blue);color:white;font-weight:700;cursor:pointer}
-    .btn.secondary{background:#18243a;border:1px solid #31425f}
-    .btn.danger{background:#34151d;color:#ffbdc5;border:1px solid #6d2836}
-    .watchlist{display:grid;gap:9px;margin-top:13px}
-    .stock{
-      display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;
-      padding:12px;border-radius:14px;background:var(--panel2);border:1px solid transparent;cursor:pointer
-    }
-    .stock:hover,.stock.active{border-color:var(--blue)}
-    .stock-title{font-weight:800}.stock-code{font-size:12px;color:var(--muted);margin-top:3px}
-    .stock-actions{display:flex;gap:7px}.mini{padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#0a111e;color:white}
-    .tabs{display:flex;gap:7px;padding:10px 16px;border-bottom:1px solid var(--line);overflow:auto}
-    .tab{white-space:nowrap;border:1px solid var(--line);background:#101a2b;color:var(--muted);border-radius:999px;padding:9px 13px}
-    .tab.active{background:#20385d;color:white;border-color:#37619a}
-    .tabpage{display:none}.tabpage.active{display:block}
-    .logic-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .field label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
-    .scorebox{margin-top:14px;padding:16px;border-radius:16px;background:linear-gradient(135deg,#10223e,#111827);border:1px solid #2b446c}
-    .scoretop{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
-    .score{font-size:46px;font-weight:900;line-height:1}.score small{font-size:15px;color:var(--muted)}
-    .decision{font-weight:900;padding:8px 12px;border-radius:999px;background:#27334a}
-    .bar{height:10px;background:#07101e;border-radius:99px;overflow:hidden;margin:13px 0}
-    .bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--yellow),var(--green));transition:.35s}
-    .reasons{margin:0;padding-left:20px;color:#d8e2f0;font-size:13px;line-height:1.7}
-    .rules{display:grid;gap:9px}.rule{padding:12px;border-radius:14px;background:#101a2a;border:1px solid #22324b}
-    .rule b{display:block;margin-bottom:4px}.rule span{font-size:12px;color:var(--muted)}
-    .note{padding:14px 16px;font-size:12px;color:#bbc8da;line-height:1.65;background:#0b121e;border-top:1px solid var(--line)}
-    .how{counter-reset:step;display:grid;gap:10px}.how div{position:relative;padding:12px 12px 12px 46px;background:#101a2a;border-radius:13px}
-    .how div:before{counter-increment:step;content:counter(step);position:absolute;left:12px;top:10px;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:var(--blue);font-weight:900}
-    .footer{color:#70829c;text-align:center;font-size:11px;padding:18px}
-    @media(max-width:850px){
-      .app{padding:10px}.grid{grid-template-columns:1fr}.chart{height:480px}.header{padding-top:4px}
-      .brand h1{font-size:19px}.status{display:none}.toolbar{grid-template-columns:1fr 92px}.toolbar .btn{grid-column:1/-1}
-    }
-    @media(max-width:480px){
-      .chart{height:430px}.logic-grid{grid-template-columns:1fr 1fr}.panel-head{padding:13px}
-      .pad{padding:13px}.stock{padding:11px}.score{font-size:40px}
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07101d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>台股法人選股台</title>
+<style>
+:root{
+  --bg:#060a12;--panel:#0d1524;--panel2:#121d30;--line:#263652;
+  --text:#f5f7fb;--muted:#95a6bf;--blue:#4d9cff;--green:#34d399;
+  --red:#ff6678;--yellow:#f6c95c;--purple:#a78bfa
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{
+  margin:0;min-height:100vh;color:var(--text);
+  background:radial-gradient(circle at 88% 0,#172b4e 0,transparent 30%),linear-gradient(180deg,#070c15,#04070d);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)
+}
+button,input,select{font:inherit}
+button{touch-action:manipulation}
+.app{max-width:1240px;margin:auto;padding:14px}
+.header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 14px}
+.header h1{font-size:22px;margin:0}
+.header p{font-size:12px;color:var(--muted);margin:5px 0 0}
+.online{font-size:12px;color:var(--green);padding:8px 11px;background:#0d2b22;border:1px solid #245e49;border-radius:999px}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(310px,.82fr);gap:15px}
+.panel{background:rgba(13,21,36,.94);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 20px 55px rgba(0,0,0,.32)}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px;border-bottom:1px solid var(--line)}
+.panel-head h2{font-size:17px;margin:0}
+.sub{font-size:12px;color:var(--muted);margin-top:4px}
+.actions{display:flex;gap:7px;align-items:center}
+.btn{border:0;background:var(--blue);color:#fff;border-radius:11px;padding:10px 13px;font-weight:750;cursor:pointer}
+.btn.secondary{background:#17243a;border:1px solid #314665}
+.btn.small{padding:8px 10px;font-size:12px}
+.quote-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:13px 15px}
+.quote{background:#101a2a;border:1px solid #21314a;border-radius:13px;padding:11px}
+.quote span{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}
+.quote b{font-size:17px}
+.chart-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 15px 10px}
+.periods{display:flex;gap:6px}
+.period{border:1px solid var(--line);background:#101a2a;color:var(--muted);border-radius:999px;padding:7px 11px;cursor:pointer}
+.period.active{background:#21416e;color:#fff;border-color:#3e72ac}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:11px;height:3px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.canvas-wrap{position:relative;height:500px;margin:0 12px 12px;background:#090f1a;border:1px solid #1e2c42;border-radius:15px;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+.tooltip{position:absolute;display:none;pointer-events:none;background:rgba(4,9,17,.96);border:1px solid #3a4c68;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.55;z-index:3;white-space:nowrap}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);background:#090f1a;z-index:2;text-align:center;padding:20px}
+.data-note{font-size:11px;color:#8192ab;padding:0 16px 14px;line-height:1.6}
+.tabs{display:flex;gap:7px;padding:10px 13px;border-bottom:1px solid var(--line);overflow:auto}
+.tab{white-space:nowrap;border:1px solid var(--line);background:#101a2a;color:var(--muted);border-radius:999px;padding:8px 12px;cursor:pointer}
+.tab.active{background:#23436e;color:#fff;border-color:#4778af}
+.tabpage{display:none}.tabpage.active{display:block}
+.pad{padding:14px}
+.add-row{display:grid;grid-template-columns:1fr 92px;gap:8px}
+.add-row .btn{grid-column:1/-1}
+input,select{width:100%;border:1px solid var(--line);background:#09111f;color:#fff;border-radius:11px;padding:11px;outline:none}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(77,156,255,.14)}
+.watchlist{display:grid;gap:8px;margin-top:12px}
+.stock{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;background:var(--panel2);border:1px solid transparent;border-radius:13px;padding:11px;cursor:pointer}
+.stock.active{border-color:var(--blue);background:#142642}
+.stock-name{font-weight:800}
+.stock-code{font-size:11px;color:var(--muted);margin-top:4px}
+.stock-buttons{display:flex;gap:5px}
+.mini{border:1px solid var(--line);background:#0a121f;color:#fff;border-radius:9px;padding:7px 9px;cursor:pointer}
+.score-card{padding:15px;border-radius:15px;background:linear-gradient(135deg,#112846,#121827);border:1px solid #2d4c74}
+.score-top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.score-num{font-size:48px;font-weight:900;line-height:1}
+.score-num small{font-size:14px;color:var(--muted)}
+.grade{font-weight:800;border-radius:999px;padding:8px 11px;background:#293348}
+.bar{height:10px;margin:13px 0;background:#07101b;border-radius:99px;overflow:hidden}
+.bar div{height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--yellow),var(--green));transition:.35s}
+.auto-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.metric{background:#101a2a;border:1px solid #21314a;border-radius:11px;padding:10px}
+.metric span{display:block;color:var(--muted);font-size:11px}
+.metric b{font-size:15px}
+.manual{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+.reasons{font-size:12px;color:#d7e0ed;line-height:1.65;padding-left:19px;margin:12px 0 0}
+.rules{display:grid;gap:8px}
+.rule{background:#101a2a;border:1px solid #22324a;border-radius:13px;padding:11px}
+.rule b{display:block;margin-bottom:4px}
+.rule span{font-size:12px;color:var(--muted);line-height:1.5}
+.notice{padding:12px;border-radius:12px;background:#3b2d12;border:1px solid #6c5121;color:#f6dd9b;font-size:12px;line-height:1.55;margin-bottom:10px}
+.footer{text-align:center;color:#6f819a;font-size:11px;padding:17px}
+.up{color:var(--red)!important}.down{color:var(--green)!important}.flat{color:#fff!important}
+@media(max-width:880px){
+  .grid{grid-template-columns:1fr}.app{padding:9px}.header h1{font-size:19px}.online{display:none}
+  .quote-grid{grid-template-columns:repeat(3,1fr)}.canvas-wrap{height:440px;margin:0 8px 10px}
+}
+@media(max-width:480px){
+  .quote-grid{grid-template-columns:repeat(2,1fr);padding:10px}.quote b{font-size:16px}
+  .canvas-wrap{height:390px}.panel-head{padding:13px}.chart-toolbar{align-items:flex-start;flex-direction:column}
+}
+</style>
 </head>
 <body>
 <div class="app">
-  <header class="header">
-    <div class="brand">
-      <h1>台股即時互動選股台</h1>
-      <p>單一檔案版｜雙擊即可開啟｜iPhone Safari 可用</p>
+<header class="header">
+  <div><h1>台股法人選股台</h1><p>官方行情圖表｜自選股｜技術面自動評分｜iPhone 適用</p></div>
+  <div class="online">● 網站正常</div>
+</header>
+
+<main class="grid">
+<section class="panel">
+  <div class="panel-head">
+    <div><h2 id="title">華邦電 2344</h2><div id="dataStatus" class="sub">正在讀取官方市場資料…</div></div>
+    <div class="actions"><button class="btn secondary small" id="officialBtn">官方頁面</button><button class="btn small" onclick="loadStock()">更新</button></div>
+  </div>
+
+  <div class="quote-grid">
+    <div class="quote"><span>參考價</span><b id="last">--</b></div>
+    <div class="quote"><span>漲跌</span><b id="change">--</b></div>
+    <div class="quote"><span>開盤</span><b id="open">--</b></div>
+    <div class="quote"><span>最高</span><b id="high">--</b></div>
+    <div class="quote"><span>最低</span><b id="low">--</b></div>
+    <div class="quote"><span>成交量</span><b id="volume">--</b></div>
+  </div>
+
+  <div class="chart-toolbar">
+    <div class="periods">
+      <button class="period" data-days="30">1月</button>
+      <button class="period" data-days="90">3月</button>
+      <button class="period active" data-days="180">6月</button>
     </div>
-    <div class="status">● 網站已啟動</div>
-  </header>
+    <div class="legend">
+      <span><i style="background:#4d9cff"></i>收盤</span>
+      <span><i style="background:#f6c95c"></i>MA20</span>
+      <span><i style="background:#a78bfa"></i>MA60</span>
+    </div>
+  </div>
 
-  <main class="grid">
-    <section class="panel">
-      <div class="panel-head">
-        <div>
-          <h2 id="chartTitle">華邦電 2344</h2>
-          <div class="sub">可在圖表左上角直接搜尋任何台股</div>
+  <div class="canvas-wrap" id="canvasWrap">
+    <canvas id="chart"></canvas>
+    <div class="tooltip" id="tooltip"></div>
+    <div class="loading" id="loading">正在載入證交所／櫃買中心資料…</div>
+  </div>
+  <div class="data-note">網站優先直接讀取官方公開資料；若瀏覽器阻擋跨網域連線，會使用公開轉接服務。資料可能為盤後或延遲資訊，交易請以券商報價為準。</div>
+</section>
+
+<aside class="panel">
+  <div class="tabs">
+    <button class="tab active" data-tab="watch">自選股</button>
+    <button class="tab" data-tab="score">法人評分</button>
+    <button class="tab" data-tab="rules">選股邏輯</button>
+  </div>
+
+  <div id="watch" class="tabpage active">
+    <div class="pad">
+      <div class="add-row">
+        <input id="codeInput" inputmode="numeric" maxlength="6" placeholder="輸入股票代號，例如 2330">
+        <select id="marketInput"><option value="TWSE">上市</option><option value="TPEX">上櫃</option></select>
+        <button class="btn" onclick="addStock()">加入自選股</button>
+      </div>
+      <div class="watchlist" id="watchlist"></div>
+    </div>
+  </div>
+
+  <div id="score" class="tabpage">
+    <div class="pad">
+      <div class="score-card">
+        <div class="score-top">
+          <div class="score-num"><span id="scoreNum">--</span><small> / 100</small></div>
+          <div class="grade" id="grade">等待資料</div>
         </div>
-        <button class="btn secondary" onclick="reloadChart()">重新整理</button>
-      </div>
-      <div id="tvChart" class="chart"></div>
-      <div class="note">
-        圖表由 TradingView 網路服務載入，台股報價可能依交易所授權而延遲。實際下單價格仍以券商 App 為準。
-      </div>
-    </section>
-
-    <aside class="panel">
-      <div class="tabs">
-        <button class="tab active" data-tab="watch">自選股</button>
-        <button class="tab" data-tab="score">選股評分</button>
-        <button class="tab" data-tab="rules">法人邏輯</button>
-        <button class="tab" data-tab="help">怎麼用</button>
-      </div>
-
-      <div id="watch" class="tabpage active">
-        <div class="pad">
-          <div class="toolbar">
-            <input id="stockCode" inputmode="numeric" maxlength="6" placeholder="股票代號，例如 2330">
-            <select id="market">
-              <option value="TWSE">上市</option>
-              <option value="TPEX">上櫃</option>
-            </select>
-            <button class="btn" onclick="addStock()">加入自選</button>
-          </div>
-          <div id="watchlist" class="watchlist"></div>
+        <div class="bar"><div id="scoreBar"></div></div>
+        <div class="auto-metrics">
+          <div class="metric"><span>MA20</span><b id="m20">--</b></div>
+          <div class="metric"><span>MA60</span><b id="m60">--</b></div>
+          <div class="metric"><span>MA240</span><b id="m240">資料不足</b></div>
+          <div class="metric"><span>RSI14</span><b id="rsi">--</b></div>
+          <div class="metric"><span>20日報酬</span><b id="ret20">--</b></div>
+          <div class="metric"><span>量比</span><b id="vr">--</b></div>
         </div>
-      </div>
-
-      <div id="score" class="tabpage">
-        <div class="pad">
-          <div class="logic-grid">
-            <div class="field"><label>目前股價</label><input id="price" type="number" value="100" step="0.1"></div>
-            <div class="field"><label>MA20</label><input id="ma20" type="number" value="95" step="0.1"></div>
-            <div class="field"><label>MA60</label><input id="ma60" type="number" value="90" step="0.1"></div>
-            <div class="field"><label>MA240</label><input id="ma240" type="number" value="75" step="0.1"></div>
-            <div class="field"><label>RSI 14</label><input id="rsi" type="number" value="61"></div>
-            <div class="field"><label>量比</label><input id="vr" type="number" value="1.4" step="0.1"></div>
-            <div class="field"><label>月營收年增 %</label><input id="rev" type="number" value="25"></div>
-            <div class="field"><label>EPS 年增 %</label><input id="eps" type="number" value="30"></div>
-            <div class="field"><label>外資近5日買超天數</label><input id="foreign" type="number" value="4" min="0" max="5"></div>
-            <div class="field"><label>距20日高點 %</label><input id="highgap" type="number" value="2" step="0.1"></div>
-          </div>
-          <button class="btn" style="width:100%;margin-top:12px" onclick="calcScore()">立即評分</button>
-          <div class="scorebox">
-            <div class="scoretop">
-              <div class="score"><span id="scoreNum">0</span><small> / 100</small></div>
-              <div id="decision" class="decision">尚未評分</div>
-            </div>
-            <div class="bar"><div id="scoreBar"></div></div>
-            <ul id="reasons" class="reasons"></ul>
-          </div>
+        <div class="manual">
+          <div class="field"><label>月營收年增 %</label><input id="rev" type="number" value="0" step="0.1"></div>
+          <div class="field"><label>EPS 年增 %</label><input id="eps" type="number" value="0" step="0.1"></div>
+          <div class="field"><label>外資近5日買超天數</label><input id="foreign" type="number" value="0" min="0" max="5"></div>
+          <div class="field"><label>投信近5日買超天數</label><input id="trust" type="number" value="0" min="0" max="5"></div>
         </div>
+        <button class="btn" style="width:100%;margin-top:10px" onclick="calculateScore()">重新評分</button>
+        <ul class="reasons" id="reasons"></ul>
       </div>
+    </div>
+  </div>
 
-      <div id="rules" class="tabpage">
-        <div class="pad rules">
-          <div class="rule"><b>趨勢 30 分</b><span>股價站上 MA20、MA20 &gt; MA60、MA60 &gt; MA240。</span></div>
-          <div class="rule"><b>動能 20 分</b><span>RSI 50–72，且接近 20 日高點但不過度乖離。</span></div>
-          <div class="rule"><b>量能 15 分</b><span>量比 1.1–3.5，避免無量突破與失控爆量。</span></div>
-          <div class="rule"><b>成長 20 分</b><span>月營收與 EPS 年增率同步為正，優先 15%／20% 以上。</span></div>
-          <div class="rule"><b>籌碼 15 分</b><span>外資近 5 日至少 3 日買超，搭配投信更佳。</span></div>
-          <div class="rule"><b>核心掃描條件</b><span>MA20 上穿 MA60，且 MA240 位於 MA20、MA60 下方。</span></div>
-        </div>
+  <div id="rules" class="tabpage">
+    <div class="pad">
+      <div class="notice">評分是篩選工具，不是買進訊號。高分股票仍需檢查估值、財報、事件風險與停損位置。</div>
+      <div class="rules">
+        <div class="rule"><b>趨勢 30 分</b><span>股價站上 MA20、MA20 高於 MA60；MA240 資料充足時再確認長多結構。</span></div>
+        <div class="rule"><b>動能 20 分</b><span>RSI 50–72，20 日報酬為正，但排除嚴重過熱與過度乖離。</span></div>
+        <div class="rule"><b>量能 15 分</b><span>量比 1.1–3.5 為健康放量，無量突破或失控爆量降分。</span></div>
+        <div class="rule"><b>成長 20 分</b><span>月營收年增優先 15% 以上，EPS 年增優先 20% 以上。</span></div>
+        <div class="rule"><b>籌碼 15 分</b><span>外資與投信近 5 日買超具連續性，而非單日突發買盤。</span></div>
+        <div class="rule"><b>核心掃描</b><span>MA20 上穿或高於 MA60、MA240 位於下方、營收與 EPS 同步成長、不追高。</span></div>
       </div>
-
-      <div id="help" class="tabpage">
-        <div class="pad how">
-          <div>下載這個 HTML 檔案。</div>
-          <div>Windows 直接雙擊檔案即可開啟。</div>
-          <div>iPhone 將檔案存到「檔案」App，再點一下開啟。</div>
-          <div>加入股票代號後，點選該股票即可切換圖表。</div>
-          <div>在「選股評分」輸入數據，可取得法人式分數與風險判斷。</div>
-        </div>
-      </div>
-    </aside>
-  </main>
-  <div class="footer">私人研究工具｜不構成投資建議｜資料以交易所與券商為準</div>
+    </div>
+  </div>
+</aside>
+</main>
+<div class="footer">私人研究工具｜不構成投資建議｜資料以證交所、櫃買中心及券商為準</div>
 </div>
 
 <script>
-  const DEFAULTS = [
-    {code:'2344', market:'TWSE', name:'華邦電'},
-    {code:'6213', market:'TWSE', name:'聯茂'},
-    {code:'6182', market:'TPEX', name:'合晶'},
-    {code:'2330', market:'TWSE', name:'台積電'}
-  ];
-  let current = DEFAULTS[0];
-  let stocks = JSON.parse(localStorage.getItem('twWatchlistSimple') || 'null') || DEFAULTS;
+const DEFAULTS=[
+ {code:'2344',market:'TWSE',name:'華邦電'},
+ {code:'6213',market:'TWSE',name:'聯茂'},
+ {code:'6182',market:'TPEX',name:'合晶'},
+ {code:'2330',market:'TWSE',name:'台積電'}
+];
+const NAMES={'2330':'台積電','2317':'鴻海','2454':'聯發科','2308':'台達電','2382':'廣達','2344':'華邦電','6213':'聯茂','6182':'合晶','3324':'雙鴻','3234':'光環','4958':'臻鼎-KY','3037':'欣興','3017':'奇鋐','6669':'緯穎','2376':'技嘉'};
+let stocks=JSON.parse(localStorage.getItem('twStockOfficialV2')||'null')||DEFAULTS;
+let current=stocks[0], allData=[], shownData=[], periodDays=180, hoverIndex=-1;
 
-  const knownNames = {
-    '2330':'台積電','2317':'鴻海','2454':'聯發科','2308':'台達電','2382':'廣達',
-    '2344':'華邦電','6213':'聯茂','6182':'合晶','3324':'雙鴻','3234':'光環',
-    '4958':'臻鼎-KY','3037':'欣興','3017':'奇鋐','6669':'緯穎','2376':'技嘉'
-  };
-
-  function tvSymbol(s){ return `${s.market}:${s.code}`; }
-
-  function renderChart(){
-    const box = document.getElementById('tvChart');
-    box.innerHTML = '';
-    document.getElementById('chartTitle').textContent = `${current.name || current.code} ${current.code}`;
-    const holder = document.createElement('div');
-    holder.className = 'tradingview-widget-container';
-    holder.style.height='100%'; holder.style.width='100%';
-    const target = document.createElement('div');
-    target.className='tradingview-widget-container__widget';
-    target.style.height='calc(100% - 0px)';target.style.width='100%';
-    holder.appendChild(target);
-    const script = document.createElement('script');
-    script.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
-    script.async=true;
-    script.text = JSON.stringify({
-      autosize:true,
-      symbol:tvSymbol(current),
-      interval:'D',
-      timezone:'Asia/Taipei',
-      theme:'dark',
-      style:'1',
-      locale:'zh_TW',
-      allow_symbol_change:true,
-      calendar:false,
-      support_host:'https://www.tradingview.com'
-    });
-    holder.appendChild(script);
-    box.appendChild(holder);
-    renderWatchlist();
-  }
-
-  function reloadChart(){ renderChart(); }
-
-  function renderWatchlist(){
-    const box=document.getElementById('watchlist');
-    box.innerHTML='';
-    stocks.forEach((s,i)=>{
-      const row=document.createElement('div');
-      row.className='stock'+(s.code===current.code && s.market===current.market?' active':'');
-      row.innerHTML=`
-        <div onclick="selectStock(${i})">
-          <div class="stock-title">${escapeHtml(s.name || knownNames[s.code] || '自選股票')}</div>
-          <div class="stock-code">${s.market}：${s.code}</div>
-        </div>
-        <div class="stock-actions">
-          <button class="mini" onclick="selectStock(${i})">開啟</button>
-          <button class="mini" onclick="removeStock(event,${i})">刪除</button>
-        </div>`;
-      box.appendChild(row);
-    });
-  }
-
-  function selectStock(i){ current=stocks[i]; renderChart(); }
-
-  function removeStock(e,i){
-    e.stopPropagation();
-    stocks.splice(i,1);
-    if(!stocks.length) stocks=[...DEFAULTS];
-    if(!stocks.some(s=>s.code===current.code && s.market===current.market)) current=stocks[0];
-    save(); renderChart();
-  }
-
-  function addStock(){
-    const code=document.getElementById('stockCode').value.trim();
-    const market=document.getElementById('market').value;
-    if(!/^\d{4,6}$/.test(code)){ alert('請輸入 4～6 位股票代號'); return; }
-    if(stocks.some(s=>s.code===code && s.market===market)){ alert('已在自選股內'); return; }
-    const name=knownNames[code] || prompt('可輸入股票名稱（可略過）','') || '自選股票';
-    stocks.unshift({code,market,name});
-    current=stocks[0]; save();
-    document.getElementById('stockCode').value='';
-    renderChart();
-  }
-
-  function save(){ localStorage.setItem('twWatchlistSimple',JSON.stringify(stocks)); }
-
-  function num(id){ return Number(document.getElementById(id).value) || 0; }
-
-  function calcScore(){
-    const p=num('price'),m20=num('ma20'),m60=num('ma60'),m240=num('ma240');
-    const rsi=num('rsi'),vr=num('vr'),rev=num('rev'),eps=num('eps'),foreign=num('foreign'),gap=num('highgap');
-    let score=0, reasons=[];
-
-    if(p>m20){score+=8;reasons.push('股價站上 MA20：短線趨勢偏多');} else reasons.push('股價未站上 MA20：短線仍需確認');
-    if(m20>m60){score+=10;reasons.push('MA20 高於 MA60：中短線多頭排列');} else reasons.push('MA20 尚未高於 MA60');
-    if(m60>m240){score+=8;reasons.push('MA60 高於 MA240：中長線結構改善');} else reasons.push('MA60 仍低於 MA240');
-    if(m20>m60 && m60>m240) score+=4;
-
-    if(rsi>=50 && rsi<=72){score+=12;reasons.push('RSI 位於健康強勢區');}
-    else if(rsi>72){score+=4;reasons.push('RSI 過熱：追價風險提高');}
-    else reasons.push('RSI 動能不足');
-    if(gap>=0 && gap<=4){score+=8;reasons.push('接近 20 日高點：具突破條件');}
-    else if(gap<0){score+=4;reasons.push('已突破高點，需檢查乖離');}
-    else reasons.push('距離波段高點仍遠');
-
-    if(vr>=1.1 && vr<=3.5){score+=15;reasons.push('量比健康放大');}
-    else if(vr>3.5){score+=5;reasons.push('爆量過大：可能短線過熱');}
-    else reasons.push('量能尚未確認');
-
-    if(rev>=15){score+=10;reasons.push('月營收年增達成成長門檻');}
-    else if(rev>0){score+=5;reasons.push('月營收正成長，但強度普通');}
-    else reasons.push('月營收未成長');
-    if(eps>=20){score+=10;reasons.push('EPS 年增達成成長門檻');}
-    else if(eps>0){score+=5;reasons.push('EPS 正成長，但強度普通');}
-    else reasons.push('EPS 未成長');
-
-    if(foreign>=4){score+=15;reasons.push('外資近 5 日買盤具連續性');}
-    else if(foreign>=3){score+=10;reasons.push('外資籌碼偏多');}
-    else if(foreign>=1){score+=4;reasons.push('外資買盤不連續');}
-    else reasons.push('外資近 5 日沒有買超支持');
-
-    score=Math.min(100,Math.round(score));
-    let decision='避免介入', bg='#431923';
-    if(score>=82){decision='A級｜積極追蹤';bg='#123b2d'}
-    else if(score>=72){decision='B級｜候選名單';bg='#173654'}
-    else if(score>=60){decision='C級｜等待確認';bg='#4a3915'}
-    document.getElementById('scoreNum').textContent=score;
-    const d=document.getElementById('decision'); d.textContent=decision; d.style.background=bg;
-    document.getElementById('scoreBar').style.width=score+'%';
-    document.getElementById('reasons').innerHTML=reasons.slice(0,7).map(x=>`<li>${escapeHtml(x)}</li>`).join('');
-  }
-
-  function escapeHtml(v){
-    return String(v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-  }
-
-  document.querySelectorAll('.tab').forEach(btn=>{
-    btn.onclick=()=>{
-      document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
-      document.querySelectorAll('.tabpage').forEach(x=>x.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById(btn.dataset.tab).classList.add('active');
-    }
-  });
-
-  renderChart();
-  calcScore();
+function esc(v){return String(v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function save(){localStorage.setItem('twStockOfficialV2',JSON.stringify(stocks))}
+function n(v){if(v===null||v===undefined)return NaN;return Number(String(v).replace(/,/g,'').replace(/[+%]/g,'').trim())}
+function fmt(v,d=2){return Number.isFinite(v)?v.toLocaleString('zh-TW',{maximumFractionDigits:d,minimumFractionDigits:d}):'--'}
+function fmtVol(v){if(!Number.isFinite(v))return'--';if(v>=1e8)return(v/1e8).toFixed(2)+'億';if(v>=1e4)return(v/1e4).toFixed(1)+'萬';return Math.round(v).toLocaleString()}
+function rocDate(dateStr){const [y,m,d]=dateStr.split('/').map(Number);return new Date(y+1911,m-1,d)}
+function twseDate(dateStr){const [y,m,d]=dateStr.split('/').map(Number);return new Date(y+1911,m-1,d)}
+function dateKey(d){return d.toISOString().slice(0,10)}
+function monthList(count){
+ const arr=[], now=new Date();
+ for(let i=count-1;i>=0;i--){arr.push(new Date(now.getFullYear(),now.getMonth()-i,1))}
+ return arr;
+}
+async function fetchJson(url){
+ const candidates=[
+   url,
+   'https://api.allorigins.win/raw?url='+encodeURIComponent(url)
+ ];
+ let err;
+ for(const u of candidates){
+   try{
+     const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),12000);
+     const r=await fetch(u,{cache:'no-store',signal:ctrl.signal});
+     clearTimeout(timer);
+     if(!r.ok)throw new Error('HTTP '+r.status);
+     const text=await r.text();
+     return JSON.parse(text.replace(/^\uFEFF/,''));
+   }catch(e){err=e}
+ }
+ throw err||new Error('資料讀取失敗');
+}
+async function fetchMonth(date){
+ const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0');
+ if(current.market==='TWSE'){
+   const url=`https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY?date=${y}${m}01&stockNo=${current.code}&response=json`;
+   const j=await fetchJson(url);
+   if(j.stat!=='OK'||!Array.isArray(j.data))return[];
+   return j.data.map(r=>({date:twseDate(r[0]),volume:n(r[1]),value:n(r[2]),open:n(r[3]),high:n(r[4]),low:n(r[5]),close:n(r[6])})).filter(x=>Number.isFinite(x.close));
+ }else{
+   const ry=y-1911;
+   const url=`https://www.tpex.org.tw/web/stock/aftertrading/daily_trading_info/st43_result.php?d=${ry}/${m}&stkno=${current.code}`;
+   const j=await fetchJson(url);
+   const rows=j.aaData||[];
+   return rows.map(r=>({date:rocDate(r[0]),volume:n(r[1])*1000,value:n(r[2]),open:n(r[3]),high:n(r[4]),low:n(r[5]),close:n(r[6])})).filter(x=>Number.isFinite(x.close));
+ }
+}
+async function fetchHistory(){
+ const months=monthList(13);
+ const results=[];
+ for(let i=0;i<months.length;i+=3){
+   const batch=months.slice(i,i+3);
+   const settled=await Promise.allSettled(batch.map(fetchMonth));
+   settled.forEach(x=>{if(x.status==='fulfilled')results.push(...x.value)});
+ }
+ const map=new Map();
+ results.forEach(x=>map.set(dateKey(x.date),x));
+ return [...map.values()].sort((a,b)=>a.date-b.date);
+}
+async function fetchIntraday(){
+ const ex=current.market==='TWSE'?'tse':'otc';
+ const url=`https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=${ex}_${current.code}.tw&json=1&delay=0`;
+ try{
+   const j=await fetchJson(url);
+   const q=j.msgArray&&j.msgArray[0];
+   if(!q)return null;
+   return {price:n(q.z)||n(q.y),previous:n(q.y),open:n(q.o),high:n(q.h),low:n(q.l),volume:n(q.v)*1000,time:(q.d||'')+' '+(q.t||''),name:q.n};
+ }catch(e){return null}
+}
+async function loadStock(){
+ document.getElementById('loading').style.display='grid';
+ document.getElementById('loading').textContent='正在載入官方行情資料…';
+ document.getElementById('title').textContent=`${current.name||current.code} ${current.code}`;
+ document.getElementById('dataStatus').textContent='讀取證交所／櫃買中心資料中…';
+ renderWatchlist();
+ setOfficialLink();
+ try{
+   const [history,intraday]=await Promise.all([fetchHistory(),fetchIntraday()]);
+   if(history.length<10)throw new Error('可用歷史資料不足');
+   allData=history;
+   const latest=history[history.length-1],prev=history[history.length-2];
+   const q=intraday||{price:latest.close,previous:prev.close,open:latest.open,high:latest.high,low:latest.low,volume:latest.volume,time:dateKey(latest.date)};
+   updateQuote(q);
+   document.getElementById('dataStatus').textContent=(intraday?'盤中參考／':'')+`官方資料更新：${q.time||dateKey(latest.date)}`;
+   filterAndDraw();
+   calculateScore();
+   document.getElementById('loading').style.display='none';
+ }catch(e){
+   allData=[];shownData=[];clearCanvas();
+   document.getElementById('loading').style.display='grid';
+   document.getElementById('loading').innerHTML=`資料暫時無法自動載入<br><small style="margin-top:8px;color:#7f91aa">請按「官方頁面」查看行情，稍後再按更新</small>`;
+   document.getElementById('dataStatus').textContent='官方資料連線暫時受限';
+   resetQuote();
+ }
+}
+function updateQuote(q){
+ const ch=q.price-q.previous,pct=q.previous?ch/q.previous*100:0;
+ document.getElementById('last').textContent=fmt(q.price);
+ const ce=document.getElementById('change');ce.textContent=`${ch>=0?'+':''}${fmt(ch)} (${ch>=0?'+':''}${fmt(pct)}%)`;ce.className=ch>0?'up':ch<0?'down':'flat';
+ document.getElementById('open').textContent=fmt(q.open);
+ document.getElementById('high').textContent=fmt(q.high);
+ document.getElementById('low').textContent=fmt(q.low);
+ document.getElementById('volume').textContent=fmtVol(q.volume);
+}
+function resetQuote(){['last','change','open','high','low','volume'].forEach(id=>document.getElementById(id).textContent='--')}
+function setOfficialLink(){
+ const btn=document.getElementById('officialBtn');
+ btn.onclick=()=>window.open(current.market==='TWSE'
+   ?`https://www.twse.com.tw/zh/trading/historical/stock-day.html?stockNo=${current.code}`
+   :`https://www.tpex.org.tw/zh-tw/mainboard/trading/info/stock-pricing.html?code=${current.code}`,'_blank');
+}
+function renderWatchlist(){
+ const box=document.getElementById('watchlist');box.innerHTML='';
+ stocks.forEach((s,i)=>{
+   const row=document.createElement('div');row.className='stock'+(s.code===current.code&&s.market===current.market?' active':'');
+   row.innerHTML=`<div onclick="selectStock(${i})"><div class="stock-name">${esc(s.name||NAMES[s.code]||'自選股票')}</div><div class="stock-code">${s.market==='TWSE'?'上市':'上櫃'}｜${s.code}</div></div><div class="stock-buttons"><button class="mini" onclick="selectStock(${i})">開啟</button><button class="mini" onclick="removeStock(event,${i})">刪除</button></div>`;
+   box.appendChild(row);
+ })
+}
+function selectStock(i){current=stocks[i];loadStock()}
+function removeStock(e,i){e.stopPropagation();stocks.splice(i,1);if(!stocks.length)stocks=[...DEFAULTS];if(!stocks.some(s=>s.code===current.code&&s.market===current.market))current=stocks[0];save();loadStock()}
+function addStock(){
+ const code=document.getElementById('codeInput').value.trim(),market=document.getElementById('marketInput').value;
+ if(!/^\d{4,6}$/.test(code)){alert('請輸入 4～6 位股票代號');return}
+ if(stocks.some(s=>s.code===code&&s.market===market)){alert('已在自選股內');return}
+ const name=NAMES[code]||prompt('輸入股票名稱（可略過）','')||'自選股票';
+ stocks.unshift({code,market,name});current=stocks[0];save();document.getElementById('codeInput').value='';loadStock();
+}
+function sma(data,len){
+ const out=new Array(data.length).fill(null);let sum=0;
+ for(let i=0;i<data.length;i++){sum+=data[i].close;if(i>=len)sum-=data[i-len].close;if(i>=len-1)out[i]=sum/len}
+ return out;
+}
+function rsi(data,len=14){
+ if(data.length<=len)return NaN;let gains=0,losses=0;
+ for(let i=data.length-len;i<data.length;i++){const d=data[i].close-data[i-1].close;if(d>0)gains+=d;else losses-=d}
+ if(losses===0)return 100;const rs=(gains/len)/(losses/len);return 100-(100/(1+rs));
+}
+function filterAndDraw(){
+ shownData=allData.slice(-periodDays);hoverIndex=-1;drawChart();
+}
+function clearCanvas(){const c=document.getElementById('chart'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}
+function drawChart(){
+ const canvas=document.getElementById('chart'),wrap=document.getElementById('canvasWrap'),dpr=window.devicePixelRatio||1;
+ const W=wrap.clientWidth,H=wrap.clientHeight;canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';
+ const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ if(shownData.length<2)return;
+ const full20=sma(allData,20),full60=sma(allData,60),start=allData.length-shownData.length,m20=full20.slice(start),m60=full60.slice(start);
+ const vals=[];shownData.forEach((x,i)=>{vals.push(x.close);if(m20[i])vals.push(m20[i]);if(m60[i])vals.push(m60[i])});
+ let min=Math.min(...vals),max=Math.max(...vals);const pad=(max-min||1)*.1;min-=pad;max+=pad;
+ const L=48,R=16,T=18,B=34,PW=W-L-R,PH=H-T-B;
+ const x=i=>L+(i/(shownData.length-1))*PW,y=v=>T+(max-v)/(max-min)*PH;
+ ctx.strokeStyle='#1d2a3e';ctx.lineWidth=1;ctx.font='11px -apple-system';ctx.fillStyle='#74859d';
+ for(let i=0;i<=5;i++){const yy=T+PH*i/5;ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(W-R,yy);ctx.stroke();ctx.fillText(fmt(max-(max-min)*i/5),4,yy+4)}
+ const dateSteps=Math.min(5,shownData.length-1);
+ for(let i=0;i<=dateSteps;i++){const idx=Math.round(i*(shownData.length-1)/dateSteps),xx=x(idx);ctx.beginPath();ctx.moveTo(xx,T);ctx.lineTo(xx,T+PH);ctx.stroke();ctx.fillText(shownData[idx].date.toLocaleDateString('zh-TW',{month:'2-digit',day:'2-digit'}),Math.max(L,xx-20),H-10)}
+ function line(values,color,width=2){
+   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();let begun=false;
+   values.forEach((v,i)=>{if(!Number.isFinite(v))return;const xx=x(i),yy=y(v);if(!begun){ctx.moveTo(xx,yy);begun=true}else ctx.lineTo(xx,yy)});
+   ctx.stroke()
+ }
+ line(shownData.map(x=>x.close),'#4d9cff',2.4);line(m20,'#f6c95c',1.6);line(m60,'#a78bfa',1.6);
+ if(hoverIndex>=0&&hoverIndex<shownData.length){
+   const xx=x(hoverIndex);ctx.strokeStyle='rgba(255,255,255,.5)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(xx,T);ctx.lineTo(xx,T+PH);ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle='#4d9cff';ctx.beginPath();ctx.arc(xx,y(shownData[hoverIndex].close),4,0,Math.PI*2);ctx.fill();
+ }
+ canvas._geom={L,R,T,B,PW,PH,x,y,m20,m60,W,H};
+}
+function hoverAt(clientX,clientY){
+ if(!shownData.length)return;const canvas=document.getElementById('chart'),rect=canvas.getBoundingClientRect(),g=canvas._geom;if(!g)return;
+ const px=clientX-rect.left;hoverIndex=Math.max(0,Math.min(shownData.length-1,Math.round((px-g.L)/g.PW*(shownData.length-1))));
+ drawChart();
+ const p=shownData[hoverIndex],tip=document.getElementById('tooltip'),m20=g.m20[hoverIndex],m60=g.m60[hoverIndex];
+ tip.innerHTML=`<b>${p.date.toLocaleDateString('zh-TW')}</b><br>收盤 ${fmt(p.close)}　高 ${fmt(p.high)}<br>低 ${fmt(p.low)}　量 ${fmtVol(p.volume)}<br>MA20 ${fmt(m20)}　MA60 ${fmt(m60)}`;
+ tip.style.display='block';let left=px+12,top=clientY-rect.top+12;if(left+180>rect.width)left=px-190;if(top+95>rect.height)top=rect.height-105;tip.style.left=left+'px';tip.style.top=top+'px';
+}
+const canvas=document.getElementById('chart');
+canvas.addEventListener('mousemove',e=>hoverAt(e.clientX,e.clientY));
+canvas.addEventListener('mouseleave',()=>{hoverIndex=-1;document.getElementById('tooltip').style.display='none';drawChart()});
+canvas.addEventListener('touchmove',e=>{e.preventDefault();const t=e.touches[0];hoverAt(t.clientX,t.clientY)},{passive:false});
+canvas.addEventListener('touchend',()=>{setTimeout(()=>document.getElementById('tooltip').style.display='none',900)});
+window.addEventListener('resize',()=>drawChart());
+document.querySelectorAll('.period').forEach(b=>b.onclick=()=>{document.querySelectorAll('.period').forEach(x=>x.classList.remove('active'));b.classList.add('active');periodDays=Number(b.dataset.days);filterAndDraw()});
+function calculateScore(){
+ if(allData.length<25){document.getElementById('scoreNum').textContent='--';return}
+ const close=allData.at(-1).close,m20=sma(allData,20).at(-1),m60=sma(allData,60).at(-1),m240=sma(allData,240).at(-1),rv=rsi(allData);
+ const prev20=allData.length>20?allData.at(-21).close:NaN,ret=prev20?(close/prev20-1)*100:NaN;
+ const vols=allData.slice(-21,-1).map(x=>x.volume).filter(Number.isFinite),avgVol=vols.reduce((a,b)=>a+b,0)/(vols.length||1),vr=allData.at(-1).volume/avgVol;
+ document.getElementById('m20').textContent=fmt(m20);document.getElementById('m60').textContent=fmt(m60);document.getElementById('m240').textContent=fmt(m240);
+ document.getElementById('rsi').textContent=fmt(rv,1);document.getElementById('ret20').textContent=(ret>=0?'+':'')+fmt(ret,1)+'%';document.getElementById('vr').textContent=fmt(vr,2);
+ let score=0,reasons=[];
+ if(close>m20){score+=9;reasons.push('股價站上 MA20，短線結構偏多')}else reasons.push('股價未站上 MA20，短線尚未轉強');
+ if(m20>m60){score+=12;reasons.push('MA20 高於 MA60，中期趨勢有利')}else reasons.push('MA20 尚未高於 MA60');
+ if(Number.isFinite(m240)){if(m60>m240){score+=9;reasons.push('MA60 高於 MA240，長期結構轉強')}else reasons.push('MA60 仍低於 MA240')}else{score+=4;reasons.push('MA240 尚待更長歷史資料確認')}
+ if(rv>=50&&rv<=72){score+=12;reasons.push('RSI 位於健康強勢區')}else if(rv>72){score+=4;reasons.push('RSI 過熱，追價風險提高')}else reasons.push('RSI 動能不足');
+ if(ret>0&&ret<=20){score+=8;reasons.push('20 日報酬為正且未極端過熱')}else if(ret>20){score+=3;reasons.push('20 日漲幅過大，需防乖離修正')}else reasons.push('20 日報酬仍為負');
+ if(vr>=1.1&&vr<=3.5){score+=15;reasons.push('成交量健康放大')}else if(vr>3.5){score+=5;reasons.push('量比過高，可能為短線失控爆量')}else reasons.push('成交量尚未確認');
+ const rev=Number(document.getElementById('rev').value)||0,eps=Number(document.getElementById('eps').value)||0,foreign=Number(document.getElementById('foreign').value)||0,trust=Number(document.getElementById('trust').value)||0;
+ if(rev>=15){score+=10;reasons.push('月營收年增達標')}else if(rev>0){score+=5;reasons.push('月營收正成長，但強度普通')}else reasons.push('尚未輸入或月營收未成長');
+ if(eps>=20){score+=10;reasons.push('EPS 年增達標')}else if(eps>0){score+=5;reasons.push('EPS 正成長，但強度普通')}else reasons.push('尚未輸入或 EPS 未成長');
+ if(foreign>=4)score+=9;else if(foreign>=3)score+=6;else if(foreign>0)score+=2;
+ if(trust>=4)score+=6;else if(trust>=3)score+=4;else if(trust>0)score+=1;
+ score=Math.min(100,Math.round(score));
+ let grade='D級｜避免介入',bg='#4a1c25';if(score>=82){grade='A級｜積極追蹤';bg='#123d2e'}else if(score>=72){grade='B級｜候選名單';bg='#173b61'}else if(score>=60){grade='C級｜等待確認';bg='#4b3916'}
+ document.getElementById('scoreNum').textContent=score;document.getElementById('scoreBar').style.width=score+'%';const ge=document.getElementById('grade');ge.textContent=grade;ge.style.background=bg;
+ document.getElementById('reasons').innerHTML=reasons.slice(0,8).map(x=>`<li>${esc(x)}</li>`).join('');
+}
+document.querySelectorAll('.tab').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tabpage').forEach(x=>x.classList.remove('active'));btn.classList.add('active');document.getElementById(btn.dataset.tab).classList.add('active')});
+['rev','eps','foreign','trust'].forEach(id=>document.getElementById(id).addEventListener('change',calculateScore));
+renderWatchlist();loadStock();
 </script>
 </body>
 </html>
