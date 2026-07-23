@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="台股選股台" />
+  <title>台股即時互動選股台</title>
+  <style>
+    :root{
+      --bg:#070b13;--panel:#0d1422;--panel2:#121c2e;--line:#26344d;
+      --text:#f6f8fb;--muted:#9fb0c9;--blue:#4d9cff;--green:#38d996;
+      --red:#ff6474;--yellow:#ffd166;--radius:18px;
+    }
+    *{box-sizing:border-box}
+    html{background:var(--bg)}
+    body{
+      margin:0;color:var(--text);background:
+      radial-gradient(circle at top right,#142544 0,transparent 32%),
+      linear-gradient(180deg,#080d17,#050810);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;
+      min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    }
+    button,input,select{font:inherit}
+    button{touch-action:manipulation}
+    .app{max-width:1220px;margin:auto;padding:16px}
+    .header{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+      position:sticky;top:0;z-index:20;padding:10px 0 14px;
+      background:linear-gradient(180deg,rgba(7,11,19,.97),rgba(7,11,19,.82),transparent);
+      backdrop-filter:blur(14px)
+    }
+    .brand h1{font-size:22px;margin:0}.brand p{margin:5px 0 0;color:var(--muted);font-size:12px}
+    .status{font-size:12px;color:var(--green);border:1px solid #245b48;background:#0c2b21;padding:8px 10px;border-radius:999px}
+    .grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(310px,.8fr);gap:16px}
+    .panel{background:rgba(13,20,34,.92);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 18px 50px rgba(0,0,0,.3);overflow:hidden}
+    .panel-head{padding:15px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .panel-head h2{font-size:16px;margin:0}.sub{font-size:12px;color:var(--muted)}
+    .chart{height:600px;background:#0b1220}
+    .pad{padding:16px}
+    .toolbar{display:grid;grid-template-columns:1fr 110px auto;gap:8px}
+    input,select{
+      width:100%;background:#09101d;color:var(--text);border:1px solid var(--line);
+      border-radius:12px;padding:12px 13px;outline:none
+    }
+    input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(77,156,255,.15)}
+    .btn{border:0;border-radius:12px;padding:12px 14px;background:var(--blue);color:white;font-weight:700;cursor:pointer}
+    .btn.secondary{background:#18243a;border:1px solid #31425f}
+    .btn.danger{background:#34151d;color:#ffbdc5;border:1px solid #6d2836}
+    .watchlist{display:grid;gap:9px;margin-top:13px}
+    .stock{
+      display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;
+      padding:12px;border-radius:14px;background:var(--panel2);border:1px solid transparent;cursor:pointer
+    }
+    .stock:hover,.stock.active{border-color:var(--blue)}
+    .stock-title{font-weight:800}.stock-code{font-size:12px;color:var(--muted);margin-top:3px}
+    .stock-actions{display:flex;gap:7px}.mini{padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#0a111e;color:white}
+    .tabs{display:flex;gap:7px;padding:10px 16px;border-bottom:1px solid var(--line);overflow:auto}
+    .tab{white-space:nowrap;border:1px solid var(--line);background:#101a2b;color:var(--muted);border-radius:999px;padding:9px 13px}
+    .tab.active{background:#20385d;color:white;border-color:#37619a}
+    .tabpage{display:none}.tabpage.active{display:block}
+    .logic-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .field label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
+    .scorebox{margin-top:14px;padding:16px;border-radius:16px;background:linear-gradient(135deg,#10223e,#111827);border:1px solid #2b446c}
+    .scoretop{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+    .score{font-size:46px;font-weight:900;line-height:1}.score small{font-size:15px;color:var(--muted)}
+    .decision{font-weight:900;padding:8px 12px;border-radius:999px;background:#27334a}
+    .bar{height:10px;background:#07101e;border-radius:99px;overflow:hidden;margin:13px 0}
+    .bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--yellow),var(--green));transition:.35s}
+    .reasons{margin:0;padding-left:20px;color:#d8e2f0;font-size:13px;line-height:1.7}
+    .rules{display:grid;gap:9px}.rule{padding:12px;border-radius:14px;background:#101a2a;border:1px solid #22324b}
+    .rule b{display:block;margin-bottom:4px}.rule span{font-size:12px;color:var(--muted)}
+    .note{padding:14px 16px;font-size:12px;color:#bbc8da;line-height:1.65;background:#0b121e;border-top:1px solid var(--line)}
+    .how{counter-reset:step;display:grid;gap:10px}.how div{position:relative;padding:12px 12px 12px 46px;background:#101a2a;border-radius:13px}
+    .how div:before{counter-increment:step;content:counter(step);position:absolute;left:12px;top:10px;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:var(--blue);font-weight:900}
+    .footer{color:#70829c;text-align:center;font-size:11px;padding:18px}
+    @media(max-width:850px){
+      .app{padding:10px}.grid{grid-template-columns:1fr}.chart{height:480px}.header{padding-top:4px}
+      .brand h1{font-size:19px}.status{display:none}.toolbar{grid-template-columns:1fr 92px}.toolbar .btn{grid-column:1/-1}
+    }
+    @media(max-width:480px){
+      .chart{height:430px}.logic-grid{grid-template-columns:1fr 1fr}.panel-head{padding:13px}
+      .pad{padding:13px}.stock{padding:11px}.score{font-size:40px}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="brand">
+      <h1>台股即時互動選股台</h1>
+      <p>單一檔案版｜雙擊即可開啟｜iPhone Safari 可用</p>
+    </div>
+    <div class="status">● 網站已啟動</div>
+  </header>
+
+  <main class="grid">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 id="chartTitle">華邦電 2344</h2>
+          <div class="sub">可在圖表左上角直接搜尋任何台股</div>
+        </div>
+        <button class="btn secondary" onclick="reloadChart()">重新整理</button>
+      </div>
+      <div id="tvChart" class="chart"></div>
+      <div class="note">
+        圖表由 TradingView 網路服務載入，台股報價可能依交易所授權而延遲。實際下單價格仍以券商 App 為準。
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="tabs">
+        <button class="tab active" data-tab="watch">自選股</button>
+        <button class="tab" data-tab="score">選股評分</button>
+        <button class="tab" data-tab="rules">法人邏輯</button>
+        <button class="tab" data-tab="help">怎麼用</button>
+      </div>
+
+      <div id="watch" class="tabpage active">
+        <div class="pad">
+          <div class="toolbar">
+            <input id="stockCode" inputmode="numeric" maxlength="6" placeholder="股票代號，例如 2330">
+            <select id="market">
+              <option value="TWSE">上市</option>
+              <option value="TPEX">上櫃</option>
+            </select>
+            <button class="btn" onclick="addStock()">加入自選</button>
+          </div>
+          <div id="watchlist" class="watchlist"></div>
+        </div>
+      </div>
+
+      <div id="score" class="tabpage">
+        <div class="pad">
+          <div class="logic-grid">
+            <div class="field"><label>目前股價</label><input id="price" type="number" value="100" step="0.1"></div>
+            <div class="field"><label>MA20</label><input id="ma20" type="number" value="95" step="0.1"></div>
+            <div class="field"><label>MA60</label><input id="ma60" type="number" value="90" step="0.1"></div>
+            <div class="field"><label>MA240</label><input id="ma240" type="number" value="75" step="0.1"></div>
+            <div class="field"><label>RSI 14</label><input id="rsi" type="number" value="61"></div>
+            <div class="field"><label>量比</label><input id="vr" type="number" value="1.4" step="0.1"></div>
+            <div class="field"><label>月營收年增 %</label><input id="rev" type="number" value="25"></div>
+            <div class="field"><label>EPS 年增 %</label><input id="eps" type="number" value="30"></div>
+            <div class="field"><label>外資近5日買超天數</label><input id="foreign" type="number" value="4" min="0" max="5"></div>
+            <div class="field"><label>距20日高點 %</label><input id="highgap" type="number" value="2" step="0.1"></div>
+          </div>
+          <button class="btn" style="width:100%;margin-top:12px" onclick="calcScore()">立即評分</button>
+          <div class="scorebox">
+            <div class="scoretop">
+              <div class="score"><span id="scoreNum">0</span><small> / 100</small></div>
+              <div id="decision" class="decision">尚未評分</div>
+            </div>
+            <div class="bar"><div id="scoreBar"></div></div>
+            <ul id="reasons" class="reasons"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div id="rules" class="tabpage">
+        <div class="pad rules">
+          <div class="rule"><b>趨勢 30 分</b><span>股價站上 MA20、MA20 &gt; MA60、MA60 &gt; MA240。</span></div>
+          <div class="rule"><b>動能 20 分</b><span>RSI 50–72，且接近 20 日高點但不過度乖離。</span></div>
+          <div class="rule"><b>量能 15 分</b><span>量比 1.1–3.5，避免無量突破與失控爆量。</span></div>
+          <div class="rule"><b>成長 20 分</b><span>月營收與 EPS 年增率同步為正，優先 15%／20% 以上。</span></div>
+          <div class="rule"><b>籌碼 15 分</b><span>外資近 5 日至少 3 日買超，搭配投信更佳。</span></div>
+          <div class="rule"><b>核心掃描條件</b><span>MA20 上穿 MA60，且 MA240 位於 MA20、MA60 下方。</span></div>
+        </div>
+      </div>
+
+      <div id="help" class="tabpage">
+        <div class="pad how">
+          <div>下載這個 HTML 檔案。</div>
+          <div>Windows 直接雙擊檔案即可開啟。</div>
+          <div>iPhone 將檔案存到「檔案」App，再點一下開啟。</div>
+          <div>加入股票代號後，點選該股票即可切換圖表。</div>
+          <div>在「選股評分」輸入數據，可取得法人式分數與風險判斷。</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+  <div class="footer">私人研究工具｜不構成投資建議｜資料以交易所與券商為準</div>
+</div>
+
+<script>
+  const DEFAULTS = [
+    {code:'2344', market:'TWSE', name:'華邦電'},
+    {code:'6213', market:'TWSE', name:'聯茂'},
+    {code:'6182', market:'TPEX', name:'合晶'},
+    {code:'2330', market:'TWSE', name:'台積電'}
+  ];
+  let current = DEFAULTS[0];
+  let stocks = JSON.parse(localStorage.getItem('twWatchlistSimple') || 'null') || DEFAULTS;
+
+  const knownNames = {
+    '2330':'台積電','2317':'鴻海','2454':'聯發科','2308':'台達電','2382':'廣達',
+    '2344':'華邦電','6213':'聯茂','6182':'合晶','3324':'雙鴻','3234':'光環',
+    '4958':'臻鼎-KY','3037':'欣興','3017':'奇鋐','6669':'緯穎','2376':'技嘉'
+  };
+
+  function tvSymbol(s){ return `${s.market}:${s.code}`; }
+
+  function renderChart(){
+    const box = document.getElementById('tvChart');
+    box.innerHTML = '';
+    document.getElementById('chartTitle').textContent = `${current.name || current.code} ${current.code}`;
+    const holder = document.createElement('div');
+    holder.className = 'tradingview-widget-container';
+    holder.style.height='100%'; holder.style.width='100%';
+    const target = document.createElement('div');
+    target.className='tradingview-widget-container__widget';
+    target.style.height='calc(100% - 0px)';target.style.width='100%';
+    holder.appendChild(target);
+    const script = document.createElement('script');
+    script.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+    script.async=true;
+    script.text = JSON.stringify({
+      autosize:true,
+      symbol:tvSymbol(current),
+      interval:'D',
+      timezone:'Asia/Taipei',
+      theme:'dark',
+      style:'1',
+      locale:'zh_TW',
+      allow_symbol_change:true,
+      calendar:false,
+      support_host:'https://www.tradingview.com'
+    });
+    holder.appendChild(script);
+    box.appendChild(holder);
+    renderWatchlist();
+  }
+
+  function reloadChart(){ renderChart(); }
+
+  function renderWatchlist(){
+    const box=document.getElementById('watchlist');
+    box.innerHTML='';
+    stocks.forEach((s,i)=>{
+      const row=document.createElement('div');
+      row.className='stock'+(s.code===current.code && s.market===current.market?' active':'');
+      row.innerHTML=`
+        <div onclick="selectStock(${i})">
+          <div class="stock-title">${escapeHtml(s.name || knownNames[s.code] || '自選股票')}</div>
+          <div class="stock-code">${s.market}：${s.code}</div>
+        </div>
+        <div class="stock-actions">
+          <button class="mini" onclick="selectStock(${i})">開啟</button>
+          <button class="mini" onclick="removeStock(event,${i})">刪除</button>
+        </div>`;
+      box.appendChild(row);
+    });
+  }
+
+  function selectStock(i){ current=stocks[i]; renderChart(); }
+
+  function removeStock(e,i){
+    e.stopPropagation();
+    stocks.splice(i,1);
+    if(!stocks.length) stocks=[...DEFAULTS];
+    if(!stocks.some(s=>s.code===current.code && s.market===current.market)) current=stocks[0];
+    save(); renderChart();
+  }
+
+  function addStock(){
+    const code=document.getElementById('stockCode').value.trim();
+    const market=document.getElementById('market').value;
+    if(!/^\d{4,6}$/.test(code)){ alert('請輸入 4～6 位股票代號'); return; }
+    if(stocks.some(s=>s.code===code && s.market===market)){ alert('已在自選股內'); return; }
+    const name=knownNames[code] || prompt('可輸入股票名稱（可略過）','') || '自選股票';
+    stocks.unshift({code,market,name});
+    current=stocks[0]; save();
+    document.getElementById('stockCode').value='';
+    renderChart();
+  }
+
+  function save(){ localStorage.setItem('twWatchlistSimple',JSON.stringify(stocks)); }
+
+  function num(id){ return Number(document.getElementById(id).value) || 0; }
+
+  function calcScore(){
+    const p=num('price'),m20=num('ma20'),m60=num('ma60'),m240=num('ma240');
+    const rsi=num('rsi'),vr=num('vr'),rev=num('rev'),eps=num('eps'),foreign=num('foreign'),gap=num('highgap');
+    let score=0, reasons=[];
+
+    if(p>m20){score+=8;reasons.push('股價站上 MA20：短線趨勢偏多');} else reasons.push('股價未站上 MA20：短線仍需確認');
+    if(m20>m60){score+=10;reasons.push('MA20 高於 MA60：中短線多頭排列');} else reasons.push('MA20 尚未高於 MA60');
+    if(m60>m240){score+=8;reasons.push('MA60 高於 MA240：中長線結構改善');} else reasons.push('MA60 仍低於 MA240');
+    if(m20>m60 && m60>m240) score+=4;
+
+    if(rsi>=50 && rsi<=72){score+=12;reasons.push('RSI 位於健康強勢區');}
+    else if(rsi>72){score+=4;reasons.push('RSI 過熱：追價風險提高');}
+    else reasons.push('RSI 動能不足');
+    if(gap>=0 && gap<=4){score+=8;reasons.push('接近 20 日高點：具突破條件');}
+    else if(gap<0){score+=4;reasons.push('已突破高點，需檢查乖離');}
+    else reasons.push('距離波段高點仍遠');
+
+    if(vr>=1.1 && vr<=3.5){score+=15;reasons.push('量比健康放大');}
+    else if(vr>3.5){score+=5;reasons.push('爆量過大：可能短線過熱');}
+    else reasons.push('量能尚未確認');
+
+    if(rev>=15){score+=10;reasons.push('月營收年增達成成長門檻');}
+    else if(rev>0){score+=5;reasons.push('月營收正成長，但強度普通');}
+    else reasons.push('月營收未成長');
+    if(eps>=20){score+=10;reasons.push('EPS 年增達成成長門檻');}
+    else if(eps>0){score+=5;reasons.push('EPS 正成長，但強度普通');}
+    else reasons.push('EPS 未成長');
+
+    if(foreign>=4){score+=15;reasons.push('外資近 5 日買盤具連續性');}
+    else if(foreign>=3){score+=10;reasons.push('外資籌碼偏多');}
+    else if(foreign>=1){score+=4;reasons.push('外資買盤不連續');}
+    else reasons.push('外資近 5 日沒有買超支持');
+
+    score=Math.min(100,Math.round(score));
+    let decision='避免介入', bg='#431923';
+    if(score>=82){decision='A級｜積極追蹤';bg='#123b2d'}
+    else if(score>=72){decision='B級｜候選名單';bg='#173654'}
+    else if(score>=60){decision='C級｜等待確認';bg='#4a3915'}
+    document.getElementById('scoreNum').textContent=score;
+    const d=document.getElementById('decision'); d.textContent=decision; d.style.background=bg;
+    document.getElementById('scoreBar').style.width=score+'%';
+    document.getElementById('reasons').innerHTML=reasons.slice(0,7).map(x=>`<li>${escapeHtml(x)}</li>`).join('');
+  }
+
+  function escapeHtml(v){
+    return String(v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  document.querySelectorAll('.tab').forEach(btn=>{
+    btn.onclick=()=>{
+      document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+      document.querySelectorAll('.tabpage').forEach(x=>x.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    }
+  });
+
+  renderChart();
+  calcScore();
+</script>
+</body>
+</html>
